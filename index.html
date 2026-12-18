@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meri Dukan - QR Catalogue</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #eef1f5; color: #1f2937; }
+    .app { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #ffffff; padding-bottom: 96px; box-shadow: 0 0 24px rgba(0,0,0,0.06); }
+    header { background: #0f766e; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .shop-title { font-size: 18px; font-weight: 700; line-height: 1.2; }
+    .shop-sub { font-size: 12px; opacity: 0.9; margin-top: 3px; }
+    .mode-btn { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.45); border-radius: 8px; padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .controls { padding: 12px 16px 6px; position: sticky; top: 64px; background: #fff; z-index: 15; border-bottom: 1px solid #f1f5f9; }
+    .search-input { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 14px; outline: none; }
+    .search-input:focus { border-color: #0f766e; }
+    .cats { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0 6px; scrollbar-width: none; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cat-btn { border: 1px solid #d1d5db; background: #f8fafc; color: #334155; padding: 6px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .cat-btn.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .list { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; }
+    .card.oos { opacity: 0.72; background: #f9fafb; }
+    .item-name { font-size: 15px; font-weight: 600; color: #111827; }
+    .item-meta { font-size: 12px; color: #6b7280; margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+    .badge-in { background: #dcfce7; color: #166534; }
+    .badge-out { background: #fee2e2; color: #991b1b; }
+    .badge-cat { background: #f1f5f9; color: #475569; }
+    .right-box { text-align: right; min-width: 92px; }
+    .price { font-size: 16px; font-weight: 700; color: #111827; margin-bottom: 6px; }
+    .add-btn { background: #0f766e; color: #fff; border: none; border-radius: 8px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .add-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+    .qty-box { display: inline-flex; align-items: center; border: 1px solid #0f766e; border-radius: 8px; overflow: hidden; }
+    .qty-box button { background: #0f766e; color: #fff; border: none; width: 28px; height: 28px; font-size: 16px; cursor: pointer; }
+    .qty-box span { min-width: 26px; text-align: center; font-size: 13px; font-weight: 700; }
+    .empty { text-align: center; color: #6b7280; padding: 36px 16px; font-size: 14px; }
+    .cart-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #0f766e; color: #fff; padding: 12px 16px; display: none; justify-content: space-between; align-items: center; z-index: 25; box-shadow: 0 -4px 14px rgba(0,0,0,0.12); }
+    .cart-bar.show { display: flex; }
+    .cart-bar button { background: #fff; color: #0f766e; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .admin-panel { display: none; padding: 14px 16px; }
+    .section-box { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 14px; background: #f8fafc; }
+    .section-box h3 { font-size: 15px; margin-bottom: 10px; color: #0f172a; }
+    .field { margin-bottom: 9px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-primary { background: #0f766e; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; width: 100%; }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .note-text { font-size: 12px; color: #64748b; margin-top: 8px; line-height: 1.45; }
+    .admin-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: flex-end; justify-content: center; z-index: 40; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 480px; border-radius: 16px 16px 0 0; padding: 16px; max-height: 85vh; overflow-y: auto; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .cart-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f1f5f9; gap: 8px; }
+    .total-row { display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; padding: 12px 0; }
+    .wa-btn { background: #16a34a; color: #fff; border: none; width: 100%; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <div class="shop-title" id="shopTitle">Apni Dukan</div>
+        <div class="shop-sub" id="shopSub">QR Catalogue Demo</div>
+      </div>
+      <button class="mode-btn" id="modeToggleBtn" type="button">Dukan Mode</button>
+    </header>
+
+    <div class="controls" id="customerControls">
+      <input class="search-input" id="searchInput" type="search" placeholder="Saman ya category search karein...">
+      <div class="cats" id="catList"></div>
+    </div>
+
+    <main id="itemList" class="list"></main>
+
+    <section id="adminPanel" class="admin-panel">
+      <div class="section-box">
+        <h3>Dukan ki details</h3>
+        <form id="shopForm">
+          <div class="field">
+            <label for="shopNameIn">Dukan ka naam</label>
+            <input id="shopNameIn" type="text" required placeholder="Jaise: Sharma Kirana Store">
+          </div>
+          <div class="field">
+            <label for="shopInfoIn">Address / timing</label>
+            <input id="shopInfoIn" type="text" placeholder="Jaise: Main Market • 9 AM - 9 PM">
+          </div>
+          <div class="field">
+            <label for="shopWaIn">WhatsApp number (order lene ke liye)</label>
+            <input id="shopWaIn" type="tel" placeholder="10 digit number (jaise 9876543210)">
+          </div>
+          <button class="btn-primary" type="submit">Details save karein</button>
+        </form>
+        <div class="btn-row">
+          <button class="btn-secondary" type="button" id="copyLinkBtn">QR Link copy karein</button>
+          <button class="btn-secondary" type="button" id="exportBtn">List backup (JSON)</button>
+          <label class="btn-secondary" style="cursor:pointer;">
+            Backup restore karein
+            <input type="file" id="importInput" accept=".json" style="display:none;">
+          </label>
+        </div>
+        <p class="note-text">Note: Is demo mein data sirf aapke is browser mein save hota hai. Sabhi customers ko live update dikhane ke liye is file ko online host karke database se jodna hoga.</p>
+      </div>
+
+      <div class="section-box">
+        <h3 id="itemFormTitle">Naya saman jodein</h3>
+        <form id="itemForm">
+          <div class="field">
+            <label for="itemNameIn">Saman ka naam</label>
+            <input id="itemNameIn" type="text" required placeholder="Jaise: Basmati Chawal">
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="itemUnitIn">Quantity / pack</label>
+              <input id="itemUnitIn" type="text" placeholder="Jaise: 1 kg">
+            </div>
+            <div class="field">
+              <label for="itemPriceIn">Price (₹)</label>
+              <input id="itemPriceIn" type="number" min="0" step="0.5" required placeholder="110">
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="itemCatIn">Category</label>
+              <input id="itemCatIn" type="text" placeholder="Jaise: Kirana">
+            </div>
+            <div class="field">
+              <label for="itemStockIn">Stock status</label>
+              <select id="itemStockIn">
+                <option value="true">Available (In Stock)</option>
+                <option value="false">Khatam (Out of Stock)</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary" type="submit" id="itemSubmitBtn" style="flex:1;">Item jodein</button>
+            <button class="btn-secondary" type="button" id="cancelEditBtn" style="display:none;">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <h3 style="font-size:15px; margin: 4px 0 8px;">Saare items (<span id="adminCount">0</span>)</h3>
+      <div id="adminList" class="list" style="padding:0;"></div>
+    </section>
+
+    <div class="cart-bar" id="cartBar">
+      <div>
+        <div style="font-size:13px; opacity:0.95;" id="cartBarCount">0 items</div>
+        <div style="font-size:17px; font-weight:700;" id="cartBarTotal">₹0</div>
+      </div>
+      <button type="button" id="openCartBtn">Order dekhein</button>
+    </div>
+
+    <div class="modal-bg" id="cartModal">
+      <div class="modal">
+        <div class="modal-head">
+          <h3 style="font-size:17px;">Aapka Order</h3>
+          <button class="btn-secondary" type="button" id="closeCartBtn">Band karein</button>
+        </div>
+        <div id="cartItemsList"></div>
+        <div class="total-row">
+          <span>Kul rakam (Total)</span>
+          <span id="modalTotal">₹0</span>
+        </div>
+        <div class="field">
+          <label for="custNameIn">Aapka naam (optional)</label>
+          <input id="custNameIn" type="text" placeholder="Jaise: Rahul">
+        </div>
+        <div class="field">
+          <label for="custNoteIn">Address ya note (optional)</label>
+          <input id="custNoteIn" type="text" placeholder="Delivery address ya pickup time">
+        </div>
+        <button class="wa-btn" type="button" id="sendWaBtn">WhatsApp par order bhejein</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'dukan_qr_catalogue_v1';
+    const DEFAULT_DATA = {
+      shop: {
+        name: 'Apni Dukan (Demo)',
+        info: 'Main Market • 9 AM - 9 PM (Demo rates)',
+        whatsapp: ''
+      },
+      items: [
+        { id: '1', name: 'Basmati Chawal', unit: '1 kg', category: 'Kirana', price: 110, inStock: true },
+        { id: '2', name: 'Toor Dal', unit: '1 kg', category: 'Kirana', price: 150, inStock: true },
+        { id: '3', name: 'Sarso Tel', unit: '1 L', category: 'Oil & Ghee', price: 165, inStock: true },
+        { id: '4', name: 'Taaza Doodh', unit: '500 ml', category: 'Dairy', price: 32, inStock: true },
+        { id: '5', name: 'Chai Patti', unit: '250 g', category: 'Beverages', price: 120, inStock: false },
+        { id: '6', name: 'Namkeen Mixture', unit: '200 g', category: 'Snacks', price: 50, inStock: true }
+      ]
+    };
+
+    let state = loadData();
+    let cart = {};
+    let isAdmin = false;
+    let activeCategory = 'All';
+    let searchQuery = '';
+    let editingId = null;
+
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefault();
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.shop && Array.isArray(parsed.items)) return parsed;
+      } catch (e) {}
+      return cloneDefault();
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        alert('Browser storage mein save nahi ho saka.');
+      }
+    }
+
+    function escapeHtml(text) {
+      return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function findItem(id) {
+      return state.items.find(i => String(i.id) === String(id));
+    }
+
+    function formatRs(num) {
+      const n = Number(num) || 0;
+      return '₹' + (Number.isInteger(n) ? n : n.toFixed(2));
+    }
+
+    function cleanPhone(raw) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      if (digits.length === 10) return '91' + digits;
+      return digits;
+    }
+
+    function renderAll() {
+      document.getElementById('shopTitle').textContent = state.shop.name || 'Apni Dukan';
+      document.getElementById('shopSub').textContent = state.shop.info || 'QR Catalogue';
+      document.getElementById('modeToggleBtn').textContent = isAdmin ? 'Customer View' : 'Dukan Mode';
+
+      document.getElementById('customerControls').style.display = isAdmin ? 'none' : 'block';
+      document.getElementById('itemList').style.display = isAdmin ? 'none' : 'flex';
+      document.getElementById('adminPanel').style.display = isAdmin ? 'block' : 'none';
+
+      if (isAdmin) {
+        fillShopForm();
+        renderAdminList();
+      } else {
+        renderCategories();
+        renderCustomerItems();
+      }
+      renderCartBar();
+    }
+
+    function renderCategories() {
+      const cats = ['All', ...new Set(state.items.map(i => (i.category || 'General').trim()).filter(Boolean))];
+      if (!cats.includes(activeCategory)) activeCategory = 'All';
+      document.getElementById('catList').innerHTML = cats.map(cat =>
+        `<button type="button" class="cat-btn ${cat === activeCategory ? 'active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+      ).join('');
+    }
+
+    function renderCustomerItems() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = state.items.filter(item => {
+        const cat = (item.category || 'General').trim();
+        const catOk = activeCategory === 'All' || cat === activeCategory;
+        const textOk = !q || item.name.toLowerCase().includes(q) || cat.toLowerCase().includes(q);
+        return catOk && textOk;
+      });
+
+      const listEl = document.getElementById('itemList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="empty">Koi saman nahi mila. Doosra naam ya category try karein.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const qty = cart[item.id] || 0;
+        const stockHtml = item.inStock
+          ? '<span class="badge badge-in">Available</span>'
+          : '<span class="badge badge-out">Out of stock</span>';
+        const actionHtml = !item.inStock
+          ? '<button class="add-btn" type="button" disabled>Nahi hai</button>'
+          : qty > 0
+            ? `<div class="qty-box">
+                 <button type="button" data-action="qty" data-id="${escapeHtml(item.id)}" data-delta="-1">-</button>
+                 <span>${qty}</span>
+                 <button type="button" data-action="qty" data-id="${escapeHtml(item.id)}" data-delta="1">+</button>
+               </div>`
+            : `<button class="add-btn" type="button" data-action="qty" data-id="${escapeHtml(item.id)}" data-delta="1">+ Add</button>`;
+
+        return `
+          <div class="card ${item.inStock ? '' : 'oos'}">
+            <div>
+              <div class="item-name">${escapeHtml(item.name)}</div>
+              <div class="item-meta">
+                <span>${escapeHtml(item.unit || '1 pc')}</span>
+                <span class="badge badge-cat">${escapeHtml(item.category || 'General')}</span>
+                ${stockHtml}
+              </div>
+            </div>
+            <div class="right-box">
+              <div class="price">${formatRs(item.price)}</div>
+              ${actionHtml}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function fillShopForm() {
+      document.getElementById('shopNameIn').value = state.shop.name || '';
+      document.getElementById('shopInfoIn').value = state.shop.info || '';
+      document.getElementById('shopWaIn').value = state.shop.whatsapp || '';
+    }
+
+    function renderAdminList() {
+      document.getElementById('adminCount').textContent = state.items.length;
+      const el = document.getElementById('adminList');
+      if (state.items.length === 0) {
+        el.innerHTML = '<div class="empty">Abhi koi saman list mein nahi hai.</div>';
+        return;
+      }
+      el.innerHTML = state.items.map(item => `
+        <div class="card" style="display:block;">
+          <div style="display:flex; justify-content:space-between; gap:8px;">
+            <div>
+              <div class="item-name">${escapeHtml(item.name)} (${escapeHtml(item.unit || '1 pc')})</div>
+              <div class="item-meta">
+                <span class="badge badge-cat">${escapeHtml(item.category || 'General')}</span>
+                <span class="badge ${item.inStock ? 'badge-in' : 'badge-out'}">${item.inStock ? 'Available' : 'Out of stock'}</span>
+              </div>
+            </div>
+            <div class="price">${formatRs(item.price)}</div>
+          </div>
+          <div class="admin-actions">
+            <button class="btn-secondary" type="button" data-action="toggle-stock" data-id="${escapeHtml(item.id)}">
+              ${item.inStock ? 'Out of stock karein' : 'Available karein'}
+            </button>
+            <button class="btn-secondary" type="button" data-action="edit" data-id="${escapeHtml(item.id)}">Edit</button>
+            <button class="btn-danger" type="button" data-action="delete" data-id="${escapeHtml(item.id)}">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function getCartSummary() {
+      let count = 0;
+      let total = 0;
+      const rows = [];
+      for (const id of Object.keys(cart)) {
+        const item = findItem(id);
+        const qty = cart[id];
+        if (!item || !item.inStock || qty <= 0) {
+          delete cart[id];
+          continue;
+        }
+        const sub = Number(item.price) * qty;
+        count += qty;
+        total += sub;
+        rows.push({ item, qty, sub });
+      }
+      return { count, total, rows };
+    }
+
+    function renderCartBar() {
+      const { count, total } = getCartSummary();
+      const bar = document.getElementById('cartBar');
+      if (!isAdmin && count > 0) {
+        document.getElementById('cartBarCount').textContent = `${count} item${count > 1 ? 's' : ''}`;
+        document.getElementById('cartBarTotal').textContent = formatRs(total);
+        bar.classList.add('show');
+      } else {
+        bar.classList.remove('show');
+      }
+    }
+
+    function renderCartModal() {
+      const { rows, total } = getCartSummary();
+      const list = document.getElementById('cartItemsList');
+      if (rows.length === 0) {
+        document.getElementById('cartModal').classList.remove('open');
+        renderCartBar();
+        return;
+      }
+      list.innerHTML = rows.map(r => `
+        <div class="cart-row">
+   <!DOCTYPE html>
+
+<html>
+<head>
+  <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
+  <title>Hello, World!</title>
+</head>
+<body>
+  <h1>
+    Hello, World!
+  </h1>
+</body>
+</html>
